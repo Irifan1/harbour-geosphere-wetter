@@ -144,6 +144,15 @@ pkcon install-local --allow-reinstall harbour-geosphere-wetter-1.0.1-1.*.rpm   #
   harbour-geosphere-wetter          # Fehlermeldungen im Terminal
   devel-su journalctl | grep -i harbour
   ```
+- **App zeigt nur ein weißes Fenster:** Das bedeutet meist, dass die QML-Seite nicht geladen wurde. Exakte Ursache im Journal auslesen:
+  ```bash
+  devel-su journalctl -b | grep -iE "harbour-geosphere|qml|silica" | tail -40
+  ```
+  oder direkt mit sichtbarer Fehlerausgabe starten (Ctrl+C beendet):
+  ```bash
+  sailfish-qml /usr/share/harbour-geosphere-wetter/qml/harbour-geosphere-wetter.qml
+  ```
+  Häufige Ursachen: fehlendes Silica-QML-Modul (`devel-su pkcon install sailfishsilica-qt5`), Dateirechte, voller Speicher. App nach der Fehlerbehebung neu installieren (`pkcon install-local --allow-reinstall …`) und Gerät ggf. neu starten.
 - **Keine Messwerte (Netzwerkfehler):** Internetverbindung prüfen. Die native App nutzt den System-CA-Speicher – auf aktuellen Sailfish-Versionen wird das Geosphere-Zertifikat akzeptiert. Falls doch abgelehnt: System aktualisieren (`devel-su pkcon refresh && devel-su pkcon update`).
 
 ## Hinweise
