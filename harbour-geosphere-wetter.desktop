@@ -2,6 +2,5 @@
 Type=Application
 Name=JollaWetter
 Icon=harbour-geosphere-wetter
-Exec=harbour-geosphere-wetter
+Exec=sailfish-qml /usr/share/harbour-geosphere-wetter/qml/harbour-geosphere-wetter.qml
 X-Nemo-Application-Type=silica-qt5
-X-Sailfish-App-Translation=harbour-geosphere-wetter
