@@ -1,5 +1,5 @@
 var CACHE = "jollawetter-v1";
-var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./config.js"];
+var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./config.js", "./stations.json"];
 
 self.addEventListener("install", function (event) {
   event.waitUntil(

@@ -124,6 +124,8 @@ Danach `config.js` neu laden bzw. App-Cache leeren (siehe unten).
 
 ### Weitere Fehler
 
+- **HTTP 503 bei den Messwerten**: Die API ist vom Telefon nicht erreichbar **und** es gibt noch keinen zwischengespeicherten Wert. Sobald die Verbindung einmal steht, werden Antworten gecacht und die App zeigt auch offline zuletzt geladene Werte. Lösung siehe „NetworkError" oben (CA-Update oder Reverse Proxy).
+- **Stationsliste**: Fällt automatisch auf die in der App eingebettete Datei `stations.json` (285 aktive TAWES-Stationen, Stand beim letzten Release) zurück, wenn die API-Metadaten nicht ladbar sind – die Ortsauswahl funktioniert also auch ohne API-Verbindung. Die Live-Messwerte brauchen aber weiterhin eine erreichbare API.
 - **„Stationsliste konnte nicht geladen werden"**: Internetverbindung prüfen; ggf. WLAN/Mobilfunk wechseln und neu laden.
 - **Keine Messwerte / „–"**: Station neu wählen; manche Stationen melden einzelne Parameter nicht (z. B. Globalstrahlung nicht überall verfügbar).
 - **App-Icon erscheint nicht**: Seite muss über **HTTPS** geladen werden und mindestens einmal vollständig geladen sein, bevor „Zum Startbildschirm hinzufügen" angeboten wird.

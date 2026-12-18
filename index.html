@@ -248,16 +248,28 @@
         return r.json();
       })
       .then(function (meta) {
-        stations = (meta && meta.stations) || [];
+        if (!meta || !meta.stations || !meta.stations.length) throw new Error("keine Stationen in Metadaten");
+        stations = meta.stations;
         renderStationOptions("");
         renderFavorites();
-        var s = stationById(currentStation);
         setStatus(stations.length + " aktive Stationen geladen.");
-        return s;
+      })
+      .catch(function () {
+        return fetch("./stations.json")
+          .then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            stations = (data && data.stations) || [];
+            renderStationOptions("");
+            renderFavorites();
+            setStatus(stations.length + " Stationen geladen (eingebettete Liste – API nicht erreichbar, Live-Aktualisierung der Liste aus).");
+          });
       })
       .catch(function (err) {
         if (err && err.name === "TypeError") {
-          setStatus("Netzwerkfehler: Die API ist vom Telefon nicht erreichbar (Internet/TLS/Zertifikat). Details siehe README »Fehlerbehebung«. " + err.message, true);
+          setStatus("Netzwerkfehler: Stationsliste nicht ladbar (Internet/TLS/Zertifikat). Details siehe README »Fehlerbehebung«. " + err.message, true);
         } else {
           setStatus("Stationsliste konnte nicht geladen werden: " + err.message, true);
         }
@@ -343,10 +355,13 @@
         setStatus("Aktualisiert: " + fmtTime(t) + " · Station " + (station ? station.name : currentStation));
       })
       .catch(function (err) {
+        var msg = err && err.message ? err.message : String(err);
         if (err && err.name === "TypeError") {
-          setStatus("Netzwerkfehler: Die API ist vom Telefon nicht erreichbar (Internet/TLS/Zertifikat). Details siehe README »Fehlerbehebung«. " + err.message, true);
+          setStatus("Netzwerkfehler: Die API ist vom Telefon nicht erreichbar (Internet/TLS/Zertifikat). Details siehe README »Fehlerbehebung«. " + msg, true);
+        } else if (msg.indexOf("503") !== -1) {
+          setStatus("Messwerte nicht verfügbar: API nicht erreichbar und kein zwischengespeicherter Wert vorhanden. Sobald die Verbindung steht, werden die Werte automatisch gecacht. " + msg, true);
         } else {
-          setStatus("Fehler beim Laden der Messwerte: " + err.message, true);
+          setStatus("Fehler beim Laden der Messwerte: " + msg, true);
         }
       });
   }
