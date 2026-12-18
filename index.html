@@ -141,6 +141,12 @@
   <div class="card"><div class="icon">☀️</div><div class="label">Globalstrahlung</div><div class="value" id="v-sun">–</div><div class="sub" id="s-sun"></div></div>
 </div>
 
+<div class="card" id="chartCard" style="margin-top:10px;">
+  <div style="text-align:left; font-weight:600; font-size:0.95rem;">🌡️ Temperaturverlauf – letzte 6 Stunden</div>
+  <canvas id="tempChart" style="width:100%; margin-top:8px; display:block;"></canvas>
+  <div id="chartStatus" class="sub" style="text-align:left; margin-top:6px;"></div>
+</div>
+
 <footer>
   Daten: <a href="https://data.hub.geosphere.at" target="_blank" rel="noopener">Geosphere Austria</a> – TAWES-Stationen, 10-Minuten-Werte (CC BY 4.0). Automatische Aktualisierung alle 60 s.
 </footer>
@@ -191,7 +197,7 @@
     var f = (filter || "").trim().toLowerCase();
     selectEl.innerHTML = "";
     var list = stations.filter(function (s) {
-      if (!s.is_active) return false;
+      if (s.is_active === false) return false;
       if (!f) return true;
       return s.name.toLowerCase().indexOf(f) !== -1 ||
              (s.state || "").toLowerCase().indexOf(f) !== -1;
@@ -221,7 +227,7 @@
         localStorage.setItem("jw_station", id);
         renderFavorites();
         renderStationOptions(searchInput.value);
-        loadWeather();
+        refreshAll();
       });
       favBar.appendChild(chip);
     });
@@ -276,11 +282,11 @@
       });
   }
 
-  function latestValue(feature, param) {
+  function latestValue(feature, param, topTs) {
     var p = feature && feature.properties && feature.properties.parameters && feature.properties.parameters[param];
     if (!p) return null;
     var data = p.data;
-    var ts = p.timestamps || (feature.properties && feature.properties.timestamps);
+    var ts = p.timestamps || (feature.properties && feature.properties.timestamps) || topTs;
     if (!data || !data.length) return null;
     var idx = data.length - 1;
     return { value: data[idx], time: ts && ts[idx] ? ts[idx] : null };
@@ -328,16 +334,17 @@
       })
       .then(function (json) {
         var features = (json && json.features) || [];
+        var topTs = (json && json.timestamps) || [];
         var feature = features[0];
         if (!feature) throw new Error("Keine Daten für Station " + currentStation);
-        var tl = latestValue(feature, "TL");
-        var rf = latestValue(feature, "RF");
-        var dd = latestValue(feature, "DD");
-        var ff = latestValue(feature, "FF");
-        var ffx = latestValue(feature, "FFX");
-        var rr = latestValue(feature, "RR");
-        var pred = latestValue(feature, "PRED");
-        var glow = latestValue(feature, "GLOW");
+        var tl = latestValue(feature, "TL", topTs);
+        var rf = latestValue(feature, "RF", topTs);
+        var dd = latestValue(feature, "DD", topTs);
+        var ff = latestValue(feature, "FF", topTs);
+        var ffx = latestValue(feature, "FFX", topTs);
+        var rr = latestValue(feature, "RR", topTs);
+        var pred = latestValue(feature, "PRED", topTs);
+        var glow = latestValue(feature, "GLOW", topTs);
         var t = tl && tl.time ? tl.time : (rf && rf.time) || (ff && ff.time) || "";
 
         setCard("v-temp", "s-temp", tl ? fmt(tl.value) + " °C" : "–", tl ? "Messzeit: " + fmtTime(tl.time) : "");
@@ -366,6 +373,122 @@
       });
   }
 
+  var lastPoints = [];
+
+  function drawChart(points) {
+    var canvas = document.getElementById("tempChart");
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth || 300;
+    var h = 180;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.height = h + "px";
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (!points || !points.length) return;
+    var padL = 38, padR = 10, padT = 10, padB = 20;
+    var iw = w - padL - padR, ih = h - padT - padB;
+    var vals = points.map(function (p) { return p.v; });
+    var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+    if (min === max) { min -= 1; max += 1; }
+    var pad = (max - min) * 0.15;
+    min -= pad; max += pad;
+    var t0 = points[0].t.getTime(), t1 = points[points.length - 1].t.getTime();
+    if (t1 <= t0) t1 = t0 + 1;
+    function X(p) { return padL + (p.t.getTime() - t0) / (t1 - t0) * iw; }
+    function Y(p) { return padT + ih - (p.v - min) / (max - min) * ih; }
+    ctx.strokeStyle = "#274060";
+    ctx.fillStyle = "#9db2c8";
+    ctx.lineWidth = 1;
+    ctx.font = "10px sans-serif";
+    ctx.textAlign = "right";
+    var i, v, y, x, t;
+    for (i = 0; i <= 3; i++) {
+      v = min + (max - min) * i / 3;
+      y = padT + ih - (v - min) / (max - min) * ih;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillText(v.toFixed(1) + "°", padL - 5, y + 3);
+    }
+    ctx.textAlign = "center";
+    for (i = 0; i <= 4; i++) {
+      t = new Date(t0 + (t1 - t0) * i / 4);
+      x = padL + (t.getTime() - t0) / (t1 - t0) * iw;
+      ctx.fillText(t.toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" }), x, h - 6);
+    }
+    ctx.beginPath();
+    points.forEach(function (p, idx) {
+      var px = X(p), py = Y(p);
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.strokeStyle = "#4cc2ff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.lineTo(X(points[points.length - 1]), padT + ih);
+    ctx.lineTo(X(points[0]), padT + ih);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(76,194,255,0.15)";
+    ctx.fill();
+    var lp = points[points.length - 1];
+    ctx.beginPath();
+    ctx.arc(X(lp), Y(lp), 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#4cc2ff";
+    ctx.fill();
+  }
+
+  function isoMinute(d) {
+    return d.toISOString().replace(/\.\d+Z$/, "Z");
+  }
+
+  function loadHistory() {
+    var cs = document.getElementById("chartStatus");
+    var end = new Date();
+    var start = new Date(end.getTime() - 6 * 3600 * 1000);
+    var histApi = API.replace("/current/", "/historical/");
+    var url = histApi + "?parameters=TL&station_ids=" + encodeURIComponent(currentStation) +
+      "&start=" + isoMinute(start) + "&end=" + isoMinute(end);
+    fetch(url)
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (json) {
+        var ts = (json && json.timestamps) || [];
+        var feats = (json && json.features) || [];
+        var p = feats.length && feats[0].properties && feats[0].properties.parameters && feats[0].properties.parameters.TL;
+        var data = p ? p.data : null;
+        var points = [];
+        if (data) {
+          for (var i = 0; i < data.length; i++) {
+            if (data[i] === null || data[i] === undefined || !ts[i]) continue;
+            var t = new Date(ts[i]);
+            if (isNaN(t.getTime())) continue;
+            points.push({ t: t, v: Number(data[i]) });
+          }
+        }
+        lastPoints = points;
+        if (!points.length) {
+          cs.textContent = "Keine Verlaufsdaten verfügbar.";
+          drawChart([]);
+          return;
+        }
+        var vals = points.map(function (q) { return q.v; });
+        var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+        cs.textContent = points.length + " Werte (10 min) · min " + min.toFixed(1) + " °C · max " + max.toFixed(1) + " °C";
+        drawChart(points);
+      })
+      .catch(function (err) {
+        lastPoints = [];
+        drawChart([]);
+        cs.textContent = "Verlauf nicht ladbar: " + (err && err.message ? err.message : err);
+      });
+  }
+
+  function refreshAll() {
+    loadWeather();
+    loadHistory();
+  }
+
   searchInput.addEventListener("input", function () {
     renderStationOptions(searchInput.value);
   });
@@ -375,14 +498,15 @@
       currentStation = selectEl.value;
       localStorage.setItem("jw_station", currentStation);
       renderFavorites();
-      loadWeather();
+      refreshAll();
     }
   });
 
-  refreshBtn.addEventListener("click", loadWeather);
+  refreshBtn.addEventListener("click", refreshAll);
 
-  loadStations().then(loadWeather);
-  setInterval(loadWeather, 60000);
+  loadStations().then(refreshAll);
+  setInterval(refreshAll, 60000);
+  window.addEventListener("resize", function () { drawChart(lastPoints); });
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(function () {});

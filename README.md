@@ -16,7 +16,8 @@ Lufttemperatur, relative Feuchte, Windrichtung/-geschwindigkeit (m/s und km/h) i
 
 - Stationssuche über alle aktiven TAWES-Stationen in Österreich
 - Favoriten (werden lokal im Browser gespeichert, Standard: WIEN/HOHE WARTE)
-- Automatische Aktualisierung alle 60 Sekunden, manueller Refresh-Button
+- Diagramm: Temperaturverlauf der letzten 6 Stunden (10-Minuten-Werte, historische API `station/historical/tawes-v1-10min`) mit Min/Max-Angabe, als Canvas ohne externe Bibliotheken
+- Automatische Aktualisierung alle 60 Sekunden (Messwerte + Verlauf), manueller Refresh-Button
 - Installierbar als App („Zum Startbildschirm hinzufügen")
 - Service Worker: API-Antworten werden gecacht, App-Shell funktioniert offline
 
