@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1b2a">
+<title>JollaWetter – Geosphere Austria</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌤️</text></svg>">
+<style>
+  :root {
+    --bg: #0d1b2a;
+    --card: #16283e;
+    --card-border: #274060;
+    --text: #e8eef5;
+    --muted: #9db2c8;
+    --accent: #4cc2ff;
+    --good: #5ad18a;
+    --warn: #ffb347;
+    --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    padding: 12px;
+    padding-bottom: env(safe-area-inset-bottom, 12px);
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  h1 { font-size: 1.25rem; font-weight: 700; }
+  h1 span { color: var(--accent); }
+  #refreshBtn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  #refreshBtn:active { background: var(--card-border); }
+  #stationPicker {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 12px;
+  }
+  #stationSearch {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 1rem;
+    margin-bottom: 8px;
+  }
+  #stationSelect {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 1rem;
+  }
+  #favBar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .favChip {
+    background: var(--bg);
+    border: 1px solid var(--card-border);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .favChip.active { color: var(--text); border-color: var(--accent); background: #1b3a5c; }
+  #status {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin: 6px 2px 12px;
+    min-height: 1.2em;
+  }
+  #status.error { color: var(--bad); }
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+  }
+  .card .icon { font-size: 1.6rem; }
+  .card .label { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  .card .value { font-size: 1.5rem; font-weight: 700; margin-top: 2px; }
+  .card .sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  #windCard .value { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  #windArrow { display: inline-block; font-size: 1.3rem; transition: transform 0.4s; }
+  #stationTitle { font-size: 1.05rem; font-weight: 600; margin-bottom: 10px; }
+  #stationMeta { font-size: 0.8rem; color: var(--muted); font-weight: 400; }
+  footer { margin-top: 16px; font-size: 0.72rem; color: var(--muted); text-align: center; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Jolla<span>Wetter</span></h1>
+  <button id="refreshBtn" type="button">↻ Aktualisieren</button>
+</header>
+
+<div id="stationPicker">
+  <input id="stationSearch" type="search" placeholder="Station suchen (z.B. Wien, Graz, Innsbruck …)" autocomplete="off">
+  <select id="stationSelect" size="6"></select>
+  <div id="favBar"></div>
+</div>
+
+<div id="status">Lade Stationsdaten …</div>
+
+<div id="stationTitle"></div>
+<div id="grid">
+  <div class="card" id="tempCard"><div class="icon">🌡️</div><div class="label">Lufttemperatur</div><div class="value" id="v-temp">–</div><div class="sub" id="s-temp"></div></div>
+  <div class="card"><div class="icon">💧</div><div class="label">Rel. Feuchte</div><div class="value" id="v-hum">–</div><div class="sub" id="s-hum"></div></div>
+  <div class="card" id="windCard"><div class="icon">🍃</div><div class="label">Wind</div><div class="value"><span id="windArrow">➤</span><span id="v-wind">–</span></div><div class="sub" id="s-wind"></div></div>
+  <div class="card"><div class="icon">🌧️</div><div class="label">Niederschlag (10 min)</div><div class="value" id="v-rain">–</div><div class="sub" id="s-rain"></div></div>
+  <div class="card"><div class="icon">🔽</div><div class="label">Luftdruck (red.)</div><div class="value" id="v-pres">–</div><div class="sub" id="s-pres"></div></div>
+  <div class="card"><div class="icon">☀️</div><div class="label">Globalstrahlung</div><div class="value" id="v-sun">–</div><div class="sub" id="s-sun"></div></div>
+</div>
+
+<footer>
+  Daten: <a href="https://data.hub.geosphere.at" target="_blank" rel="noopener">Geosphere Austria</a> – TAWES-Stationen, 10-Minuten-Werte (CC BY 4.0). Automatische Aktualisierung alle 60 s.
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var API = "https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min";
+  var PARAMS = ["TL", "RF", "DD", "FF", "FFX", "RR", "PRED", "GLOW"];
+  var PARAM_LABELS = {
+    TL: "Lufttemperatur", RF: "Relative Feuchte", DD: "Windrichtung",
+    FF: "Windgeschwindigkeit", FFX: "Windspitze", RR: "Niederschlag",
+    PRED: "Luftdruck (red.)", GLOW: "Globalstrahlung"
+  };
+  var DEFAULT_STATION = "11035";
+
+  var stations = [];
+  var favorites = [];
+  try { favorites = JSON.parse(localStorage.getItem("jw_favorites") || "[]"); } catch (e) { favorites = []; }
+  if (favorites.indexOf(DEFAULT_STATION) === -1) favorites.unshift(DEFAULT_STATION);
+  var currentStation = localStorage.getItem("jw_station") || DEFAULT_STATION;
+
+  var searchInput = document.getElementById("stationSearch");
+  var selectEl = document.getElementById("stationSelect");
+  var favBar = document.getElementById("favBar");
+  var statusEl = document.getElementById("status");
+  var refreshBtn = document.getElementById("refreshBtn");
+
+  function setStatus(msg, isError) {
+    statusEl.textContent = msg;
+    statusEl.className = isError ? "error" : "";
+  }
+
+  function saveFavorites() {
+    localStorage.setItem("jw_favorites", JSON.stringify(favorites));
+  }
+
+  function stationById(id) {
+    for (var i = 0; i < stations.length; i++) {
+      if (stations[i].id === id) return stations[i];
+    }
+    return null;
+  }
+
+  function renderStationOptions(filter) {
+    var f = (filter || "").trim().toLowerCase();
+    selectEl.innerHTML = "";
+    var list = stations.filter(function (s) {
+      if (!s.is_active) return false;
+      if (!f) return true;
+      return s.name.toLowerCase().indexOf(f) !== -1 ||
+             (s.state || "").toLowerCase().indexOf(f) !== -1;
+    });
+    list.sort(function (a, b) { return a.name.localeCompare(b.name, "de"); });
+    if (list.length > 300) list = list.slice(0, 300);
+    list.forEach(function (s) {
+      var opt = document.createElement("option");
+      opt.value = s.id;
+      opt.textContent = s.name + " (" + (s.state || "?") + (s.altitude != null ? ", " + Math.round(s.altitude) + " m" : "") + ")";
+      if (s.id === currentStation) opt.selected = true;
+      selectEl.appendChild(opt);
+    });
+  }
+
+  function renderFavorites() {
+    favBar.innerHTML = "";
+    favorites.forEach(function (id) {
+      var s = stationById(id);
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "favChip" + (id === currentStation ? " active" : "");
+      chip.textContent = s ? s.name : id;
+      chip.title = "Als aktive Station setzen";
+      chip.addEventListener("click", function () {
+        currentStation = id;
+        localStorage.setItem("jw_station", id);
+        renderFavorites();
+        renderStationOptions(searchInput.value);
+        loadWeather();
+      });
+      favBar.appendChild(chip);
+    });
+    var addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "favChip";
+    addBtn.textContent = "+ Favorit";
+    addBtn.title = "Aktuelle Station zu den Favoriten hinzufügen";
+    addBtn.addEventListener("click", function () {
+      if (favorites.indexOf(currentStation) === -1) {
+        favorites.push(currentStation);
+        saveFavorites();
+        renderFavorites();
+      }
+    });
+    favBar.appendChild(addBtn);
+  }
+
+  function loadStations() {
+    setStatus("Lade Stationsdaten …");
+    return fetch(API + "/metadata")
+      .then(function (r) {
+        if (!r.ok) throw new Error("Metadaten-HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (meta) {
+        stations = (meta && meta.stations) || [];
+        renderStationOptions("");
+        renderFavorites();
+        var s = stationById(currentStation);
+        setStatus(stations.length + " aktive Stationen geladen.");
+        return s;
+      })
+      .catch(function (err) {
+        setStatus("Stationsliste konnte nicht geladen werden: " + err.message, true);
+      });
+  }
+
+  function latestValue(feature, param) {
+    var p = feature && feature.properties && feature.properties.parameters && feature.properties.parameters[param];
+    if (!p) return null;
+    var data = p.data;
+    var ts = p.timestamps || (feature.properties && feature.properties.timestamps);
+    if (!data || !data.length) return null;
+    var idx = data.length - 1;
+    return { value: data[idx], time: ts && ts[idx] ? ts[idx] : null };
+  }
+
+  function fmt(v, digits) {
+    if (v === null || v === undefined || (typeof v === "number" && isNaN(v))) return "–";
+    return Number(v).toFixed(digits === undefined ? 1 : digits);
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" }) + " Uhr";
+  }
+
+  function setCard(valueId, subId, valueText, subText) {
+    document.getElementById(valueId).textContent = valueText;
+    document.getElementById(subId).textContent = subText || "";
+  }
+
+  function loadWeather() {
+    var station = stationById(currentStation);
+    var titleEl = document.getElementById("stationTitle");
+    if (station) {
+      titleEl.innerHTML = "";
+      titleEl.appendChild(document.createTextNode(station.name + " "));
+      var meta = document.createElement("span");
+      meta.id = "stationMeta";
+      meta.textContent = "(" + (station.state || "") +
+        (station.altitude != null ? ", " + Math.round(station.altitude) + " m" : "") +
+        ", ID " + station.id + ")";
+      titleEl.appendChild(meta);
+    } else {
+      titleEl.textContent = "Station " + currentStation;
+    }
+
+    setStatus("Lade aktuelle Messwerte …");
+    var url = API + "?parameters=" + PARAMS.join(",") + "&station_ids=" + encodeURIComponent(currentStation);
+    fetch(url)
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (json) {
+        var features = (json && json.features) || [];
+        var feature = features[0];
+        if (!feature) throw new Error("Keine Daten für Station " + currentStation);
+        var tl = latestValue(feature, "TL");
+        var rf = latestValue(feature, "RF");
+        var dd = latestValue(feature, "DD");
+        var ff = latestValue(feature, "FF");
+        var ffx = latestValue(feature, "FFX");
+        var rr = latestValue(feature, "RR");
+        var pred = latestValue(feature, "PRED");
+        var glow = latestValue(feature, "GLOW");
+        var t = tl && tl.time ? tl.time : (rf && rf.time) || (ff && ff.time) || "";
+
+        setCard("v-temp", "s-temp", tl ? fmt(tl.value) + " °C" : "–", tl ? "Messzeit: " + fmtTime(tl.time) : "");
+        setCard("v-hum", "s-hum", rf ? fmt(rf.value, 0) + " %" : "–", "");
+        var windText = ff ? fmt(ff.value) + " m/s (" + fmt(ff.value * 3.6, 0) + " km/h)" : "–";
+        setCard("v-wind", "s-wind", windText, ffx ? "Böen: " + fmt(ffx.value * 3.6, 0) + " km/h" : "");
+        var arrow = document.getElementById("windArrow");
+        if (dd && dd.value !== null && dd.value !== undefined) {
+          arrow.style.transform = "rotate(" + (Number(dd.value) + 90) + "deg)";
+        }
+        setCard("v-rain", "s-rain", rr ? fmt(rr.value, 1) + " mm" : "–", "");
+        setCard("v-pres", "s-pres", pred ? fmt(pred.value, 1) + " hPa" : "–", "");
+        setCard("v-sun", "s-sun", glow ? fmt(glow.value, 0) + " W/m²" : "–", "");
+
+        setStatus("Aktualisiert: " + fmtTime(t) + " · Station " + (station ? station.name : currentStation));
+      })
+      .catch(function (err) {
+        setStatus("Fehler beim Laden der Messwerte: " + err.message, true);
+      });
+  }
+
+  searchInput.addEventListener("input", function () {
+    renderStationOptions(searchInput.value);
+  });
+
+  selectEl.addEventListener("change", function () {
+    if (selectEl.value) {
+      currentStation = selectEl.value;
+      localStorage.setItem("jw_station", currentStation);
+      renderFavorites();
+      loadWeather();
+    }
+  });
+
+  refreshBtn.addEventListener("click", loadWeather);
+
+  loadStations().then(loadWeather);
+  setInterval(loadWeather, 60000);
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
