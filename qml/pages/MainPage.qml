@@ -63,6 +63,7 @@ Page {
 
     function loadStations() {
         apiGet(apiBase + "/metadata", function (err, meta) {
+            if (err) console.warn("Metadaten nicht ladbar: " + err + " – Fallback auf eingebettete Liste")
             if (!err && meta && meta.stations && meta.stations.length) {
                 stations = meta.stations
                 statusText = stations.length + " aktive Stationen geladen."
@@ -502,7 +503,13 @@ Page {
     }
 
     Component.onCompleted: {
-        loadStations()
-        refreshAll()
+        console.log("JollaWetter starting, apiBase=" + apiBase)
+        try {
+            loadStations()
+            refreshAll()
+        } catch (e) {
+            console.error("JollaWetter startup error: " + e)
+            statusText = "Startfehler: " + e
+        }
     }
 }

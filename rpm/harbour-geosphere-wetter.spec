@@ -1,6 +1,6 @@
 Name: harbour-geosphere-wetter
 Summary: Aktuelle Messwerte der Geosphere-Austria-Wetterstationen (TAWES)
-Version: 1.0.0
+Version: 1.0.1
 Release: 1
 Group: Applications/Internet
 License: MIT
