@@ -42,14 +42,86 @@ Tarball für Harbour/ OBS selbst bauen (falls mb2 ein Source-Tarball verlangt):
 git archive --format=tar.gz --prefix=harbour-geosphere-wetter-1.0.0/ -o harbour-geosphere-wetter-1.0.0.tar.gz HEAD
 ```
 
-## RPM auf dem Jollaphone installieren
+## Installation am Handy – Schritt für Schritt
+
+### Voraussetzungen
+
+1. **PC mit Sailfish SDK** installiert: [Sailfish SDK installieren](https://sailfishos.org/develop/docs/sailfish-sdk/installation/) (Linux/Windows/macOS).
+2. **Jollaphone und PC im selben WLAN.**
+3. Auf dem Telefon später **Entwicklermodus** aktivieren.
+
+### Schritt 1: RPM auf dem PC bauen
 
 ```bash
-# RPM vom PC auf das Telefon kopieren (scp), dann auf dem Gerät:
-devel-su pkcon install-local /pfad/zu/harbour-geosphere-wetter-1.0.0-1.*.rpm
+git clone https://github.com/Irifan1/harbour-geosphere-wetter.git
+cd harbour-geosphere-wetter
+mb2 -t SailfishOS-latest -s rpm/harbour-geosphere-wetter.yaml -o .
 ```
 
-Oder über die Dateiübertragung/Jolla-Store-Entwicklermodus installieren. Danach erscheint „JollaWetter" im App-Grid.
+- Die RPM liegt danach im Projektordner, z. B. `harbour-geosphere-wetter-1.0.0-1.aarch64.rpm`.
+- **Passende Architektur wählen:** Auf dem Telefon `uname -m` prüfen (Terminal/SSH). Ergebnis `aarch64` → Ziel `SailfishOS-latest` (default) oder explizit `SailfishOS-latest-aarch64`; Ergebnis `armv7hl` (z. B. Jolla 1, Jolla C) → `mb2 -t SailfishOS-latest-armv7hl -s rpm/harbour-geosphere-wetter.yaml -o .`
+
+### Schritt 2: Entwicklermodus am Telefon aktivieren
+
+1. **Einstellungen → System → Entwicklermodus** öffnen und einschalten.
+2. Dort erscheint ein **Passwort** für den Benutzer `nemo` – notieren.
+3. Unter **Einstellungen → WLAN** (aktuelles Netzwerk) die **IP-Adresse des Telefons** ablesen, z. B. `192.168.1.50`.
+
+### Schritt 3: RPM auf das Telefon übertragen (Variante A: scp vom PC)
+
+```bash
+scp harbour-geosphere-wetter-1.0.0-1.*.rpm nemo@192.168.1.50:/home/nemo/
+# Passwort aus Schritt 2 eingeben
+```
+
+**Variante B (USB):** USB-Kabel anstecken, Datei am PC ins Telefon kopieren (MTP), landet meist unter `/home/nemo/Downloads/`.
+
+### Schritt 4: RPM installieren
+
+**Per SSH vom PC:**
+
+```bash
+ssh nemo@192.168.1.50
+devel-su                       # Passwort aus Schritt 2
+pkcon install-local /home/nemo/harbour-geosphere-wetter-1.0.0-1.*.rpm
+```
+
+**Oder direkt am Telefon:** Terminal-App öffnen (z. B. „Terminal" aus dem Jolla Store/OpenRepos) und:
+
+```bash
+devel-su
+pkcon install-local ~/harbour-geosphere-wetter-1.0.0-1.*.rpm
+```
+
+Erfolgsmeldung: `Install completed` bzw. `OK`. Die App erscheint sofort als **„JollaWetter"** im App-Grid.
+
+### Schritt 5: App erstmals starten und einrichten
+
+1. Icon **JollaWetter** antippen.
+2. Oben ins Suchfeld einen Ort eingeben (z. B. „Wien“, „Graz“, „Innsbruck"), Station antippen.
+3. Auf **„+ Favorit"** tippen, um die Station zu merken.
+4. Messwerte und Temperatur-Diagramm laden automatisch und aktualisieren alle 60 s. Zum Sofort-Neuladen oben ins Menü ziehen → **„Aktualisieren"**.
+
+### Deinstallieren / aktualisieren
+
+```bash
+devel-su
+pkcon remove harbour-geosphere-wetter          # deinstallieren
+pkcon install-local --allow-reinstall harbour-geosphere-wetter-1.0.1-1.*.rpm   # neue Version
+```
+
+### Fehlerbehebung
+
+- **`pkcon` meldet fehlende Abhängigkeiten:** zuerst `devel-su pkcon refresh` ausführen und erneut versuchen.
+- **„not enough space“:** `devel-su pkcon clean` räumt alte Paketcache auf.
+- **Falsche Architektur („not compatible“):** mit `uname -m` prüfen und RPM für `armv7hl` bzw. `aarch64` neu bauen (siehe Schritt 1).
+- **App startet nicht / stürzt ab:** über SSH ausführen und Log lesen:
+  ```bash
+  ssh nemo@192.168.1.50
+  harbour-geosphere-wetter          # Fehlermeldungen im Terminal
+  devel-su journalctl | grep -i harbour
+  ```
+- **Keine Messwerte (Netzwerkfehler):** Internetverbindung prüfen. Die native App nutzt den System-CA-Speicher – auf aktuellen Sailfish-Versionen wird das Geosphere-Zertifikat akzeptiert. Falls doch abgelehnt: System aktualisieren (`devel-su pkcon refresh && devel-su pkcon update`).
 
 ## Hinweise
 
