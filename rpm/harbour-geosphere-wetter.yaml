@@ -1,0 +1,10 @@
+Name: harbour-geosphere-wetter
+Summary: Aktuelle Messwerte der Geosphere-Austria-Wetterstationen (TAWES)
+Version: 1.0.0
+Release: 1
+Group: Applications/Internet
+License: MIT
+URL: https://github.com/Irifan1/harbour-geosphere-wetter
+Sources:
+  - '%{name}-%{version}.tar.gz'
+Builder: qmake

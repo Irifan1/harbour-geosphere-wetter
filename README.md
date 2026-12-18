@@ -1,139 +1,73 @@
-# JollaWetter
+# JollaWetter (harbour-geosphere-wetter)
 
-Eine kleine Web-App (PWA) für das Jollaphone (Sailfish OS), die die **aktuellen Messwerte der Wetterstationen von Geosphere Austria** anzeigt.
+Native **Sailfish-OS-App** (Qt/QML + Silica), paketiert als **.rpm** für das Jollaphone. Sie zeigt die **aktuellen Messwerte der Wetterstationen von Geosphere Austria** (TAWES, 10-Minuten-Rohdaten, Echtzeit) inkl. **Temperaturverlauf der letzten 6 Stunden**.
 
-## Datenquelle
-
-- Endpoint: `https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min`
-- TAWES-Stationsdaten (Rohdaten), 10-Minuten-Auflösung, Echtzeit
-- Lizenz: CC BY 4.0 – [data.hub.geosphere.at](https://data.hub.geosphere.at)
-
-## Angezeigte Messwerte
-
-Lufttemperatur, relative Feuchte, Windrichtung/-geschwindigkeit (m/s und km/h) inkl. Böen, Niederschlag der letzten 10 Minuten, reduzierter Luftdruck, Globalstrahlung.
+> Hinweis: Die frühere Browser-Variante (PWA) liegt weiterhin im Ordner [`webapp/`](webapp/README.md).
 
 ## Funktionen
 
-- Stationssuche über alle aktiven TAWES-Stationen in Österreich
-- Favoriten (werden lokal im Browser gespeichert, Standard: WIEN/HOHE WARTE)
-- Diagramm: Temperaturverlauf der letzten 6 Stunden (10-Minuten-Werte, historische API `station/historical/tawes-v1-10min`) mit Min/Max-Angabe, als Canvas ohne externe Bibliotheken
-- Automatische Aktualisierung alle 60 Sekunden (Messwerte + Verlauf), manueller Refresh-Button
-- Installierbar als App („Zum Startbildschirm hinzufügen")
-- Service Worker: API-Antworten werden gecacht, App-Shell funktioniert offline
+- Alle aktiven TAWES-Stationen Österreichs (~285), Suche nach Name/Bundesland
+- Favoriten (persistiert über QML-Settings), Standard: WIEN/HOHE WARTE
+- Messwerte: Lufttemperatur, rel. Feuchte, Wind (m/s, km/h, Böen, Richtung), Niederschlag (10 min), Luftdruck (red.), Globalstrahlung
+- Temperatur-Diagramm (letzte 6 h) als QML-Canvas – ohne externe Bibliotheken
+- Cover-Anzeige mit aktuellem Temperaturwert
+- Automatische Aktualisierung alle 60 s, Pull-down-Menü „Aktualisieren"
+- Eingebettete Stationsliste (`qml/stations.js`) als Fallback, wenn die API-Metadaten nicht erreichbar sind
 
-## Installation auf dem Jollaphone – Schritt für Schritt
+## Datenquelle
 
-### Variante A: Über GitHub Pages (empfohlen, kostenlos)
+- `https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min` (aktuell)
+- `https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min` (Verlauf, `start`/`end`)
+- Lizenz: CC BY 4.0 – [data.hub.geosphere.at](https://data.hub.geosphere.at), Doku: [dataset.api.hub.geosphere.at/v1/docs](https://dataset.api.hub.geosphere.at/v1/docs/)
 
-1. **GitHub Pages aktivieren**
-   - Auf GitHub das Repo `Irifan1/harbour-geosphere-wetter` öffnen.
-   - `Settings` → `Pages` (linke Seitenleiste).
-   - Bei `Build and deployment` unter `Branch` den Branch **`main`** und als Ordner **`/(root)`** auswählen.
-   - Auf `Save` klicken. Nach 1–2 Minuten erscheint oben: „Your site is live at `https://irifan1.github.io/harbour-geosphere-wetter/`".
-2. **URL auf dem Jollaphone öffnen**
-   - Am Jollaphone den **Sailfish-Browser** starten.
-   - Die Adresse `https://irifan1.github.io/harbour-geosphere-wetter/` eingeben und laden. Beim ersten Laden dauert es kurz, bis die Stationsliste von Geosphere Austria geladen ist.
-3. **Als App zum Startbildschirm hinzufügen**
-   - Im Browser-Menü (⋮ bzw. nach unten wischen) den Eintrag **„Zum Startbildschirm hinzufügen"** (bzw. „Add to home screen") antippen.
-   - Name bestätigen → es erscheint ein neues Icon „JollaWetter" am Startbildschirm.
-4. **App starten & nutzen**
-   - Icon antippen: Die App startet im eigenen Fenster ohne Browser-Adressleiste (Standalone-Modus).
-   - Oben über das Suchfeld eine Station eingeben (z. B. „Graz“, „Linz“, „Klagenfurt"), in der Liste antippen.
-   - Mit „+ Favorit" weitere Stationen merken und über die Chips oben direkt umschalten.
-   - Die Werte aktualisieren automatisch alle 60 Sekunden; „↻ Aktualisieren" lädt sofort neu.
+## RPM bauen (Sailfish SDK)
 
-### Variante B: Selbst hosten ( eigener Webspace / Raspberry Pi / NAS)
-
-1. Die Dateien `index.html`, `manifest.webmanifest`, `sw.js` in ein Verzeichnis auf dem Server kopieren, das per **HTTPS** erreichbar ist (Service Worker und Installation funktionieren nur mit HTTPS oder `localhost`).
-2. Sicherstellen, dass der Server die Dateiendungen korrekt ausliefert (`.webmanifest` als `application/manifest+json` – bei Apache/nginx ggf. MIME-Typ ergänzen; die App funktioniert aber auch ohne korrekten MIME-Typ).
-3. Dann wie in Variante A, Schritt 2–4: URL im Sailfish-Browser öffnen und zum Startbildschirm hinzufügen.
-
-### Variante C: Nur lokal testen (ohne Telefon)
+Voraussetzungen: Sailfish SDK installiert ([Installationsanleitung](https://sailfishos.org/develop/)), z. B. unter Linux.
 
 ```bash
 git clone https://github.com/Irifan1/harbour-geosphere-wetter.git
 cd harbour-geosphere-wetter
-python3 -m http.server 8000
-# Browser am PC: http://localhost:8000
+
+# Variante 1: Kommandozeile (im SDK-/Mer-Build-Environment)
+mb2 -t SailfishOS-latest -s rpm/harbour-geosphere-wetter.yaml -o .
+# -> RPM liegt danach im aktuellen Verzeichnis
+
+# Variante 2: Qt Creator
+# Projekt harbour-geosphere-wetter.pro öffnen, Kit "Sailfish OS" wählen, Build/Run
 ```
 
-## Bedienung der App
-
-| Element | Funktion |
-|---|---|
-| Suchfeld | Filtert die Stationsliste nach Name oder Bundesland |
-| Stationsliste | Tippen wählt die aktive Station |
-| Favoriten-Chips | Schneller Wechsel zwischen gemerkten Stationen; „+ Favorit" merkt die aktuelle |
-| ↻ Aktualisieren | Sofortiges Neuladen der Messwerte |
-| Karten | Temperatur, Feuchte, Wind (Pfeil = Richtung, Böen in km/h), Niederschlag 10 min, Luftdruck, Globalstrahlung |
-
-## Fehlerbehebung
-
-### „NetworkError when attempting to fetch the resource" beim Laden der Messwerte
-
-**Schnelltest am Telefon:** Öffne im Sailfish-Browser direkt diese Adresse:
-
-```
-https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=TL&station_ids=11035
-```
-
-- Zeigt der Browser JSON-Daten → die API ist erreichbar, Problem gelöst sich evtl. durch Neuladen der App.
-- Zeigt der Browser einen **Zertifikatsfehler** → Ursache gefunden (siehe unten).
-
-**Ursache:** Die API `dataset.api.hub.geosphere.at` nutzt ein Zertifikat der akademischen CA-Kette (GEANT/HARICA). Ältere Sailfish-OS-Versionen haben deren Root-CA nicht im CA-Speicher des Browsers – HTTPS-Verbindungen zu diesem Host schlagen dann mit „NetworkError" fehl, während normale Seiten (z. B. github.io) problemlos laden. CORS ist **kein** Problem (die API sendet `Access-Control-Allow-Origin: *`).
-
-**Lösung A – CA-Zertifikate am Telefon aktualisieren (braucht Entwicklermodus/root):**
+Tarball für Harbour/ OBS selbst bauen (falls mb2 ein Source-Tarball verlangt):
 
 ```bash
-devel-su
-pkcon refresh
-pkcon install ca-certificates
-# danach Browser neu starten
+git archive --format=tar.gz --prefix=harbour-geosphere-wetter-1.0.0/ -o harbour-geosphere-wetter-1.0.0.tar.gz HEAD
 ```
 
-Falls das Paket bereits installiert ist: `pkcon update ca-certificates` bzw. `pkcon update` ausführen und Browser neu starten.
+## RPM auf dem Jollaphone installieren
 
-**Lösung B – Reverse Proxy mit eigener Domain (empfohlen, wenn A nicht möglich):**
-
-Ein kleiner Proxy auf einem Server mit mainstream-CA-Zertifikat (z. B. Let's Encrypt) leitet die API-Aufrufe weiter. Das Telefon spricht dann nur mit deiner Domain.
-
-`config.js` in diesem Repo anpassen:
-
-```js
-window.JW_API_BASE = "https://deine-domain.example/api/station/current/tawes-v1-10min";
+```bash
+# RPM vom PC auf das Telefon kopieren (scp), dann auf dem Gerät:
+devel-su pkcon install-local /pfad/zu/harbour-geosphere-wetter-1.0.0-1.*.rpm
 ```
 
-Beispiel **nginx**:
+Oder über die Dateiübertragung/Jolla-Store-Entwicklermodus installieren. Danach erscheint „JollaWetter" im App-Grid.
 
-```nginx
-location /api/ {
-    proxy_pass https://dataset.api.hub.geosphere.at/v1/;
-    proxy_set_header Host dataset.api.hub.geosphere.at;
-    proxy_ssl_server_name on;
-}
-```
+## Hinweise
 
-Beispiel **Caddy**:
+- **TLS/Zertifikat:** Die native App nutzt den systemweiten CA-Speicher von Sailfish (QtNetwork/OpenSSL). Das GEANT/HARICA-Zertifikat der API (`dataset.api.hub.geosphere.at`) wird auf aktuellen Sailfish-Versionen akzeptiert – das „NetworkError"-Problem der Browser-Variante entfällt dadurch in der Regel. Falls nicht: System aktualisieren (`devel-su pkcon refresh && pkcon update`).
+- **Eigener API-Proxy:** Die API-Basis kann in `qml/pages/MainPage.qml` (Property `apiBase`, Settings-Key `apiBase`) auf einen eigenen Reverse Proxy umgestellt werden (z. B. nginx mit Let's Encrypt, siehe `webapp/README.md`).
+- **Harbour-Store-Regeln:** App-Name beginnt mit `harbour-`, Quellcode offen (MIT, siehe LICENSE), Datenlizenz CC BY 4.0.
+
+## Projektstruktur
 
 ```
-deine-domain.example {
-    reverse_proxy /api/* https://dataset.api.hub.geosphere.at/v1/*
-}
+harbour-geosphere-wetter.pro   qmake-Projekt (CONFIG += sailfishapp)
+src/main.cpp                   Standardeinstieg via SailfishApp
+harbour-geosphere-wetter.desktop
+qml/harbour-geosphere-wetter.qml   ApplicationWindow (Page + Cover)
+qml/pages/MainPage.qml             Hauptseite: Suche, Favoriten, Messwerte, Diagramm
+qml/cover/CoverPage.qml             Cover mit Temperatur
+qml/stations.js                    eingebettete Stationsliste (Fallback)
+rpm/*.spec, rpm/*.yaml             RPM-Packaging (mb2)
+icons/86x86/                       App-Icon
+webapp/                            frühere PWA-Variante
 ```
-
-Danach `config.js` neu laden bzw. App-Cache leeren (siehe unten).
-
-### Weitere Fehler
-
-- **HTTP 503 bei den Messwerten**: Die API ist vom Telefon nicht erreichbar **und** es gibt noch keinen zwischengespeicherten Wert. Sobald die Verbindung einmal steht, werden Antworten gecacht und die App zeigt auch offline zuletzt geladene Werte. Lösung siehe „NetworkError" oben (CA-Update oder Reverse Proxy).
-- **Stationsliste**: Fällt automatisch auf die in der App eingebettete Datei `stations.json` (285 aktive TAWES-Stationen, Stand beim letzten Release) zurück, wenn die API-Metadaten nicht ladbar sind – die Ortsauswahl funktioniert also auch ohne API-Verbindung. Die Live-Messwerte brauchen aber weiterhin eine erreichbare API.
-- **„Stationsliste konnte nicht geladen werden"**: Internetverbindung prüfen; ggf. WLAN/Mobilfunk wechseln und neu laden.
-- **Keine Messwerte / „–"**: Station neu wählen; manche Stationen melden einzelne Parameter nicht (z. B. Globalstrahlung nicht überall verfügbar).
-- **App-Icon erscheint nicht**: Seite muss über **HTTPS** geladen werden und mindestens einmal vollständig geladen sein, bevor „Zum Startbildschirm hinzufügen" angeboten wird.
-- **Alte Version nach Update / komische Fehler nach Änderungen**: Browser-App-Daten löschen (Einstellungen → Apps → Browser → Daten löschen) oder im Browser lange auf „Neu laden" drücken; der Service Worker aktualisiert sich automatisch beim nächsten Laden. Nach Änderungen an `config.js` ggf. Service Worker in den Entwickleroptionen des Browsers deregistrieren.
-
-## Datenquelle & Lizenz
-
-- Daten: Geosphere Austria, TAWES-Stationen, 10-Minuten-Rohdaten (Echtzeit), CC BY 4.0
-- API-Dokumentation: [dataset.api.hub.geosphere.at/v1/docs](https://dataset.api.hub.geosphere.at/v1/docs/)
-- Datenportal: [data.hub.geosphere.at](https://data.hub.geosphere.at)

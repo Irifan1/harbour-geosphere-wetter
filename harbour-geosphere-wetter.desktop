@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=JollaWetter
+Icon=harbour-geosphere-wetter
+Exec=harbour-geosphere-wetter
+X-Nemo-Application-Type=silica-qt5
+X-Sailfish-App-Translation=harbour-geosphere-wetter
