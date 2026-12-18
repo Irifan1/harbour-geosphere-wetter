@@ -68,10 +68,66 @@ python3 -m http.server 8000
 
 ## Fehlerbehebung
 
-- **„Stationsliste konnte nicht geladen werden"**: Internetverbindung prüfen; die API von Geosphere Austria ist unter `dataset.api.hub.geosphere.at` erreichbar. Ggf. WLAN/Mobilfunk wechseln und neu laden.
+### „NetworkError when attempting to fetch the resource" beim Laden der Messwerte
+
+**Schnelltest am Telefon:** Öffne im Sailfish-Browser direkt diese Adresse:
+
+```
+https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min?parameters=TL&station_ids=11035
+```
+
+- Zeigt der Browser JSON-Daten → die API ist erreichbar, Problem gelöst sich evtl. durch Neuladen der App.
+- Zeigt der Browser einen **Zertifikatsfehler** → Ursache gefunden (siehe unten).
+
+**Ursache:** Die API `dataset.api.hub.geosphere.at` nutzt ein Zertifikat der akademischen CA-Kette (GEANT/HARICA). Ältere Sailfish-OS-Versionen haben deren Root-CA nicht im CA-Speicher des Browsers – HTTPS-Verbindungen zu diesem Host schlagen dann mit „NetworkError" fehl, während normale Seiten (z. B. github.io) problemlos laden. CORS ist **kein** Problem (die API sendet `Access-Control-Allow-Origin: *`).
+
+**Lösung A – CA-Zertifikate am Telefon aktualisieren (braucht Entwicklermodus/root):**
+
+```bash
+devel-su
+pkcon refresh
+pkcon install ca-certificates
+# danach Browser neu starten
+```
+
+Falls das Paket bereits installiert ist: `pkcon update ca-certificates` bzw. `pkcon update` ausführen und Browser neu starten.
+
+**Lösung B – Reverse Proxy mit eigener Domain (empfohlen, wenn A nicht möglich):**
+
+Ein kleiner Proxy auf einem Server mit mainstream-CA-Zertifikat (z. B. Let's Encrypt) leitet die API-Aufrufe weiter. Das Telefon spricht dann nur mit deiner Domain.
+
+`config.js` in diesem Repo anpassen:
+
+```js
+window.JW_API_BASE = "https://deine-domain.example/api/station/current/tawes-v1-10min";
+```
+
+Beispiel **nginx**:
+
+```nginx
+location /api/ {
+    proxy_pass https://dataset.api.hub.geosphere.at/v1/;
+    proxy_set_header Host dataset.api.hub.geosphere.at;
+    proxy_ssl_server_name on;
+}
+```
+
+Beispiel **Caddy**:
+
+```
+deine-domain.example {
+    reverse_proxy /api/* https://dataset.api.hub.geosphere.at/v1/*
+}
+```
+
+Danach `config.js` neu laden bzw. App-Cache leeren (siehe unten).
+
+### Weitere Fehler
+
+- **„Stationsliste konnte nicht geladen werden"**: Internetverbindung prüfen; ggf. WLAN/Mobilfunk wechseln und neu laden.
 - **Keine Messwerte / „–"**: Station neu wählen; manche Stationen melden einzelne Parameter nicht (z. B. Globalstrahlung nicht überall verfügbar).
 - **App-Icon erscheint nicht**: Seite muss über **HTTPS** geladen werden und mindestens einmal vollständig geladen sein, bevor „Zum Startbildschirm hinzufügen" angeboten wird.
-- **Alte Version nach Update**: Im Browser-Cache die Seite neu laden (lange auf ↻ halten bzw. Browser-App-Daten löschen); der Service Worker aktualisiert sich automatisch beim nächsten Laden.
+- **Alte Version nach Update / komische Fehler nach Änderungen**: Browser-App-Daten löschen (Einstellungen → Apps → Browser → Daten löschen) oder im Browser lange auf „Neu laden" drücken; der Service Worker aktualisiert sich automatisch beim nächsten Laden. Nach Änderungen an `config.js` ggf. Service Worker in den Entwickleroptionen des Browsers deregistrieren.
 
 ## Datenquelle & Lizenz
 

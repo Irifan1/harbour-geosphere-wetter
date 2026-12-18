@@ -1,5 +1,5 @@
 var CACHE = "jollawetter-v1";
-var ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
+var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./config.js"];
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
@@ -27,7 +27,10 @@ self.addEventListener("fetch", function (event) {
         caches.open(CACHE).then(function (cache) { cache.put(event.request, copy); });
         return response;
       }).catch(function () {
-        return caches.match(event.request);
+        return caches.match(event.request).then(function (cached) {
+          if (cached) return cached;
+          return new Response(JSON.stringify({ error: "offline" }), { status: 503, headers: { "Content-Type": "application/json" } });
+        });
       })
     );
     return;

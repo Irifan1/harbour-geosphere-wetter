@@ -145,11 +145,12 @@
   Daten: <a href="https://data.hub.geosphere.at" target="_blank" rel="noopener">Geosphere Austria</a> – TAWES-Stationen, 10-Minuten-Werte (CC BY 4.0). Automatische Aktualisierung alle 60 s.
 </footer>
 
+<script src="config.js"></script>
 <script>
 (function () {
   "use strict";
 
-  var API = "https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min";
+  var API = window.JW_API_BASE || "https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min";
   var PARAMS = ["TL", "RF", "DD", "FF", "FFX", "RR", "PRED", "GLOW"];
   var PARAM_LABELS = {
     TL: "Lufttemperatur", RF: "Relative Feuchte", DD: "Windrichtung",
@@ -255,7 +256,11 @@
         return s;
       })
       .catch(function (err) {
-        setStatus("Stationsliste konnte nicht geladen werden: " + err.message, true);
+        if (err && err.name === "TypeError") {
+          setStatus("Netzwerkfehler: Die API ist vom Telefon nicht erreichbar (Internet/TLS/Zertifikat). Details siehe README »Fehlerbehebung«. " + err.message, true);
+        } else {
+          setStatus("Stationsliste konnte nicht geladen werden: " + err.message, true);
+        }
       });
   }
 
@@ -338,7 +343,11 @@
         setStatus("Aktualisiert: " + fmtTime(t) + " · Station " + (station ? station.name : currentStation));
       })
       .catch(function (err) {
-        setStatus("Fehler beim Laden der Messwerte: " + err.message, true);
+        if (err && err.name === "TypeError") {
+          setStatus("Netzwerkfehler: Die API ist vom Telefon nicht erreichbar (Internet/TLS/Zertifikat). Details siehe README »Fehlerbehebung«. " + err.message, true);
+        } else {
+          setStatus("Fehler beim Laden der Messwerte: " + err.message, true);
+        }
       });
   }
 
