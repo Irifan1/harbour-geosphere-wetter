@@ -1,21 +1,37 @@
 import QtQuick 2.0
+import QtQuick 2.0
 import Sailfish.Silica 1.0
-import Qt.labs.settings 1.0
+import QtQuick.LocalStorage 2.0
 import "../stations.js" as StationData
 
 Page {
     id: page
 
-    property string apiBase: settings.value("apiBase", "https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min")
-    property string currentStation: settings.value("station", "11035")
-    property var favorites: settings.value("favorites", ["11035"])
+    property string apiBase: settingsGet("apiBase", "https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min")
+    property string currentStation: settingsGet("station", "11035")
+    property var favorites: settingsGet("favorites", ["11035"])
     property var stations: []
     property var histPoints: []
     property string statusText: ""
+    property var db: null
 
-    Settings {
-        id: settings
-        category: "jollawetter"
+    function settingsGet(key, def) {
+        if (!db) db = LocalStorage.openDatabaseSync("JollaWetter", "1.0", "JollaWetter settings", 100000)
+        var val = def
+        db.transaction(function (tx) {
+            tx.executeSql("CREATE TABLE IF NOT EXISTS settings (key TEXT UNIQUE, value TEXT)")
+            var rs = tx.executeSql("SELECT value FROM settings WHERE key=?", [key])
+            if (rs.rows.length > 0) val = JSON.parse(rs.rows.item(0).value)
+        })
+        return val
+    }
+
+    function settingsSet(key, val) {
+        if (!db) db = LocalStorage.openDatabaseSync("JollaWetter", "1.0", "JollaWetter settings", 100000)
+        db.transaction(function (tx) {
+            tx.executeSql("CREATE TABLE IF NOT EXISTS settings (key TEXT UNIQUE, value TEXT)")
+            tx.executeSql("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", [key, JSON.stringify(val)])
+        })
     }
 
     function apiGet(url, cb) {
@@ -77,7 +93,7 @@ Page {
 
     function selectStation(id) {
         currentStation = id
-        settings.setValue("station", id)
+        settingsSet("station", id)
         searchField.text = ""
         refreshAll()
     }
@@ -85,7 +101,7 @@ Page {
     function addFavorite() {
         if (favorites.indexOf(currentStation) === -1) {
             favorites = favorites.concat([currentStation])
-            settings.setValue("favorites", favorites)
+            settingsSet("favorites", favorites)
         }
     }
 
@@ -149,8 +165,8 @@ Page {
             stationLabel.text = st ? st.name + (st.state ? " (" + st.state + ")" : "") : "Station " + currentStation
             statusText = "Aktualisiert: " + fmtTime(t) + (st ? " · " + st.name : "")
             if (tl) {
-                settings.setValue("lastTemp", fmt(tl.value) + " °C")
-                settings.setValue("lastStation", st ? st.name : currentStation)
+                settingsSet("lastTemp", fmt(tl.value) + " °C")
+                settingsSet("lastStation", st ? st.name : currentStation)
             }
         })
     }

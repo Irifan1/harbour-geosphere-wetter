@@ -49,8 +49,8 @@ git archive --format=tar.gz --prefix=harbour-geosphere-wetter-1.0.0/ -o harbour-
 Die fertige RPM liegt als GitHub-Release und im Repo unter `releases/`:
 
 - **Direkt-Download (am Telefon öffnen):**
-  `https://raw.githubusercontent.com/Irifan1/harbour-geosphere-wetter/main/releases/harbour-geosphere-wetter-1.0.1-1.noarch.rpm`
-- Oder im Repo: [`releases/harbour-geosphere-wetter-1.0.1-1.noarch.rpm`](releases/harbour-geosphere-wetter-1.0.1-1.noarch.rpm) (ältere Versionen ebenfalls unter `releases/`)
+  `https://raw.githubusercontent.com/Irifan1/harbour-geosphere-wetter/main/releases/harbour-geosphere-wetter-1.0.2-1.noarch.rpm`
+- Oder im Repo: [`releases/harbour-geosphere-wetter-1.0.2-1.noarch.rpm`](releases/harbour-geosphere-wetter-1.0.2-1.noarch.rpm) (ältere Versionen ebenfalls unter `releases/`)
 
 Die RPM ist `noarch` (reine QML-App, Start via `sailfish-qml`) und passt damit auf alle Geräte (armv7hl und aarch64).
 
@@ -58,7 +58,7 @@ Die RPM ist `noarch` (reine QML-App, Start via `sailfish-qml`) und passt damit a
 2. **Terminal öffnen** (z. B. „Terminal" aus dem Jolla Store) und:
    ```bash
    devel-su                      # Entwicklermodus-Passwort (Einstellungen → System → Entwicklermodus)
-   pkcon install-local --allow-reinstall ~/Downloads/harbour-geosphere-wetter-1.0.1-1.noarch.rpm
+   pkcon install-local --allow-reinstall ~/Downloads/harbour-geosphere-wetter-1.0.2-1.noarch.rpm
    ```
 3. **„JollaWetter"** antippen – fertig. Station oben suchen, „+ Favorit" drücken.
 
