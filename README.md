@@ -44,6 +44,26 @@ git archive --format=tar.gz --prefix=harbour-geosphere-wetter-1.0.0/ -o harbour-
 
 ## Installation am Handy – Schritt für Schritt
 
+### Variante 1 (einfach): Fertige RPM herunterladen und installieren
+
+Die fertige RPM liegt als GitHub-Release und im Repo unter `releases/`:
+
+- **Direkt-Download (am Telefon öffnen):**
+  `https://github.com/Irifan1/harbour-geosphere-wetter/releases/download/v1.0.0/harbour-geosphere-wetter-1.0.0-1.noarch.rpm`
+- Oder im Repo: [`releases/harbour-geosphere-wetter-1.0.0-1.noarch.rpm`](releases/harbour-geosphere-wetter-1.0.0-1.noarch.rpm)
+
+Die RPM ist `noarch` (reine QML-App, Start via `sailfish-qml`) und passt damit auf alle Geräte (armv7hl und aarch64).
+
+1. Link am **Jollaphone im Browser öffnen** → Download (liegt danach in `~/Downloads`).
+2. **Terminal öffnen** (z. B. „Terminal" aus dem Jolla Store) und:
+   ```bash
+   devel-su                      # Entwicklermodus-Passwort (Einstellungen → System → Entwicklermodus)
+   pkcon install-local ~/Downloads/harbour-geosphere-wetter-1.0.0-1.noarch.rpm
+   ```
+3. **„JollaWetter"** antippen – fertig. Station oben suchen, „+ Favorit" drücken.
+
+### Variante 2: RPM selbst bauen (mit Sailfish SDK)
+
 ### Voraussetzungen
 
 1. **PC mit Sailfish SDK** installiert: [Sailfish SDK installieren](https://sailfishos.org/develop/docs/sailfish-sdk/installation/) (Linux/Windows/macOS).
@@ -55,11 +75,14 @@ git archive --format=tar.gz --prefix=harbour-geosphere-wetter-1.0.0/ -o harbour-
 ```bash
 git clone https://github.com/Irifan1/harbour-geosphere-wetter.git
 cd harbour-geosphere-wetter
+# reine QML-App als noarch-RPM (einfachste Variante, kein SDK-Target noetig):
+rpmbuild -bb rpm/harbour-geosphere-wetter-noarch.spec
+# oder klassisch mit Sailfish SDK (arch-spezifisch, mit kompiliertem Starter):
 mb2 -t SailfishOS-latest -s rpm/harbour-geosphere-wetter.yaml -o .
 ```
 
-- Die RPM liegt danach im Projektordner, z. B. `harbour-geosphere-wetter-1.0.0-1.aarch64.rpm`.
-- **Passende Architektur wählen:** Auf dem Telefon `uname -m` prüfen (Terminal/SSH). Ergebnis `aarch64` → Ziel `SailfishOS-latest` (default) oder explizit `SailfishOS-latest-aarch64`; Ergebnis `armv7hl` (z. B. Jolla 1, Jolla C) → `mb2 -t SailfishOS-latest-armv7hl -s rpm/harbour-geosphere-wetter.yaml -o .`
+- Die noarch-RPM liegt danach unter `RPMS/noarch/harbour-geosphere-wetter-1.0.0-1.noarch.rpm`.
+- **Architektur (nur klassische Variante):** Auf dem Telefon `uname -m` prüfen (Terminal/SSH). Ergebnis `aarch64` → Ziel `SailfishOS-latest` (default) oder explizit `SailfishOS-latest-aarch64`; Ergebnis `armv7hl` (z. B. Jolla 1, Jolla C) → `mb2 -t SailfishOS-latest-armv7hl -s rpm/harbour-geosphere-wetter.yaml -o .`
 
 ### Schritt 2: Entwicklermodus am Telefon aktivieren
 
